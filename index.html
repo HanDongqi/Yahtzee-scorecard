@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>快艇骰子 Yahtzee 计分表</title>
+<style>
+  :root{ --bg:#f4f6fb; --card:#fff; --ink:#172033; --muted:#68758c; --line:#e3e8f2; --accent:#2563eb; --accent2:#0f766e; --preview:#b9c1cf; --fixed:#10213a; --held:#f59e0b; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"PingFang SC","Microsoft YaHei",Arial,sans-serif;background:linear-gradient(180deg,#eef3fb,#f8fafc);color:var(--ink)}
+  header{background:rgba(255,255,255,.92);border-bottom:1px solid var(--line)}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px}
+  h1{font-size:26px;margin:8px 0 4px;letter-spacing:.5px}
+  .subtitle{color:var(--muted);font-size:13px;line-height:1.6}
+  .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+  button,select,input{font:inherit}
+  button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 13px;border-radius:10px;cursor:pointer;transition:.15s transform,.15s box-shadow}
+  button:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(22,38,68,.08)}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+  .primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .secondary{background:#f0fdfa;border-color:#99f6e4;color:#0f766e;font-weight:600}
+  .danger{background:#fee2e2;border-color:#fecaca;color:#991b1b}
+  .ghost{background:transparent}
+  details.rules{margin:14px 0 4px;background:#fffdf5;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;color:#4b3f16}
+  details.rules summary{cursor:pointer;font-weight:700;color:#7c2d12}
+  details.rules ol{margin:8px 0 0 22px;padding:0;line-height:1.65}
+  .grid{display:grid;grid-template-columns:310px 1fr;gap:16px;align-items:start}
+  @media (max-width:920px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 36px rgba(21,35,64,.08);padding:14px}
+  h2{font-size:17px;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+  .settings label{display:block;color:var(--muted);font-size:12px;margin:8px 0 4px}
+  .names{max-height:240px;overflow:auto;padding-right:2px}
+  input[type=text],select{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 9px;background:#fff}
+
+  /* 模式切换条 */
+  .modeBar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:12px}
+  .modeBadge{font-size:13px;font-weight:700;color:var(--ink)}
+
+  /* 骰子区域 */
+  .diceRow{display:flex;gap:10px;justify-content:center;margin:12px 0}
+  .die{width:62px;height:62px;border-radius:14px;border:2px solid #d8deea;background:#fff;color:var(--fixed);font-size:28px;font-weight:700;display:grid;place-items:center;cursor:pointer;position:relative;user-select:none}
+  .die.empty{color:#a5b0c2;border-style:dashed;background:#fbfcff}
+  .die.held{border-color:var(--held);background:#fff7ed;box-shadow:inset 0 -6px 0 #fde68a}
+  .die.held::after{content:"✓";position:absolute;right:5px;top:3px;color:#b45309;font-size:13px;font-weight:900}
+  .die.activeSlot{border-color:var(--accent);background:#eff6ff;box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+  @media (max-width:420px){.die{width:50px;height:50px;font-size:22px}}
+
+  /* 手动输入数字盘 */
+  .manualPad{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:10px 0 6px}
+  .numKey{width:44px;height:42px;padding:0;font-weight:700;font-size:16px;display:grid;place-items:center;background:#fff;border:1px solid #cbd5e1}
+  .numKey:hover{border-color:var(--accent);color:var(--accent);background:#eff6ff}
+
+  .turnMeta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px;margin-top:2px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#f8fafc;border-radius:999px;padding:5px 10px;color:var(--muted);font-size:12px}
+  .pill.current{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8;font-weight:700}
+
+  /* 计分表 */
+  .tableWrap{overflow-x:auto;overflow-y:visible;border:1px solid var(--line);border-radius:14px}
+  table{width:100%;border-collapse:separate;border-spacing:0;background:#fff}
+  th,td{padding:9px 7px;text-align:center;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+  thead th{background:#f8fafc;color:var(--muted);letter-spacing:.4px;font-size:12px;border-bottom:1px solid var(--line)}
+  thead th.currentCol{background:#eff6ff;color:#1d4ed8;font-weight:700;box-shadow:inset 0 -2px 0 var(--accent)}
+  th:first-child,td:first-child{position:sticky;left:0;background:#fff;z-index:2;text-align:left;min-width:155px;font-weight:700;border-right:1px solid var(--line)}
+  thead th:first-child{z-index:3;background:#f8fafc}
+  td.cell{cursor:default;transition:.12s background,.12s color;min-width:66px}
+  tr:last-child td,tr:last-child th{border-bottom:none}
+  .previewCell{color:var(--preview)!important;font-style:italic;background:#fbfcff;cursor:pointer;text-decoration:underline dotted #c6cdd9;text-underline-offset:4px}
+  .previewCell:hover{background:#eff6ff;color:var(--accent)!important;font-weight:700}
+  .fixedCell{color:var(--fixed);font-weight:800}
+  tr.group td,tr.group th{background:#eef2ff;color:#334155;text-align:left;font-size:12px;letter-spacing:1px;border-bottom:1px solid #dbe3f6}
+  .totals td,.totals th{background:#fffbf0;font-weight:900;color:#78350f}
+  .gameOver{margin-top:12px;padding:11px;border-radius:12px;background:#ecfeff;border:1px solid #a5f3fc;color:#155e75;line-height:1.55}
+  .note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🎲 快艇骰子 · Yahtzee 计分表</h1>
+    <div class="subtitle">支持网页随机掷骰或手动输入真实骰子 → 自动预览各格淡色分数 → 点击当前玩家栏淡色格固定得分，n 位玩家轮流进行。</div>
+    <details class="rules">
+      <summary>点击展开计分规则说明</summary>
+      <ol>
+        <li><strong>网页随机模式</strong>：每回合最多掷 3 次；点击骰子可标记“保留”，确认最终骰子后选格计分。</li>
+        <li><strong>手动输入模式</strong>：适合使用实体骰子的玩家。直接点选下方 1–6 数字或点击骰子调整好 5 颗点数，表格自动亮出淡色预览，点击即可记录并换下一位。</li>
+        <li><strong>上半部分</strong>：1–6 点得分 = 该点数之和；上半区基础总分 ≥ 63 分额外奖励 +35 分。</li>
+        <li><strong>下半部分</strong>：三条/四条计全部 5 颗之和；满屋(3+2) 25分；小顺(4连) 30分；大顺(5连) 40分；快艇(5同) 50分；杂项(Chance)计全部之和。</li>
+      </ol>
+    </details>
+  </div>
+</header>
+
+<main class="wrap grid">
+  <section class="card settings" aria-label="玩家设置">
+    <h2>玩家与回合</h2>
+    <label for="playerCount">玩家人数（1–8）</label>
+    <select id="playerCount">
+      <option value="1">1 位玩家</option>
+      <option value="2" selected>2 位玩家</option>
+      <option value="3">3 位玩家</option>
+      <option value="4">4 位玩家</option>
+      <option value="5">5 位玩家</option>
+      <option value="6">6 位玩家</option>
+      <option value="7">7 位玩家</option>
+      <option value="8">8 位玩家</option>
+    </select>
+    <div class="names" id="nameInputs"></div>
+    <div class="controls" style="margin-top:10px">
+      <button class="primary" id="startBtn">开始 / 应用玩家配置</button>
+      <button class="danger ghost" id="restartBtn">重新开始（清空分数）</button>
+    </div>
+    <div class="note">更改人数或名称后需点“应用玩家配置”生效；“重新开始”会清空当前表格并回到玩家 1。</div>
+  </section>
+
+  <section class="card" aria-label="骰子与计分">
+    <h2>回合操作 <span id="turnPill" class="pill current">未开始</span></h2>
+
+    <div class="modeBar">
+      <span class="modeBadge" id="modeBadge">当前模式：🎲 网页随机掷骰</span>
+      <button type="button" class="secondary" id="modeToggleBtn">✋ 切换为手动输入骰子</button>
+    </div>
+
+    <div id="setupHint" class="note" style="display:none;margin-bottom:8px">请先在左侧设置玩家并点击“开始游戏”。</div>
+
+    <div id="gamePanel">
+      <div class="turnMeta">
+        <span id="rollText">还剩 3 / 3 次投掷</span>
+        <span id="fillText">已填：0 / 13</span>
+      </div>
+
+      <div class="diceRow" id="diceRow" aria-label="骰子区域"></div>
+
+      <!-- 网页随机模式按钮 -->
+      <div class="controls" id="rollControls" style="margin:8px 0 4px;justify-content:center">
+        <button id="rollBtn" class="primary">掷骰子</button>
+        <button id="finalizeBtn">确认最终骰子（进入分数选择）</button>
+      </div>
+
+      <!-- 手动输入模式键盘 -->
+      <div class="manualPad" id="manualControls" style="display:none">
+        <button type="button" class="numKey" data-val="1">1</button>
+        <button type="button" class="numKey" data-val="2">2</button>
+        <button type="button" class="numKey" data-val="3">3</button>
+        <button type="button" class="numKey" data-val="4">4</button>
+        <button type="button" class="numKey" data-val="5">5</button>
+        <button type="button" class="numKey" data-val="6">6</button>
+        <button type="button" id="clearManualBtn" style="height:42px">清空骰子</button>
+      </div>
+
+      <div class="note" id="phaseHint" style="text-align:center"></div>
+      <div id="gameOverBox" class="gameOver" style="display:none"></div>
+    </div>
+
+    <h2 style="margin-top:18px">计分表 <span style="font-size:12px;color:var(--muted);font-weight:500">淡色 = 待固定预览</span></h2>
+    <div class="tableWrap" id="tableWrap"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // ===== 可改规则常量 =====
+  const MAX_ROLLS = 3;
+  const UPPER_BONUS_THRESHOLD = 63;
+  const UPPER_BONUS = 35;
+  const FULL_HOUSE_SCORE = 25;
+  const SMALL_STRAIGHT_SCORE = 30;
+  const LARGE_STRAIGHT_SCORE = 40;
+  const YAHTZEE_SCORE = 50;
+
+  const UPPER_CATS = [1,2,3,4,5,6].map(n => ({ id:`u${n}`, section:'upper', name:`${n}点`, face:n }));
+  const LOWER_CATS = [
+    { id:'threeKind', section:'lower', name:'三条 Three of a Kind' },
+    { id:'fourKind',  section:'lower', name:'四条 Four of a Kind' },
+    { id:'fullHouse', section:'lower', name:'满屋 Full House' },
+    { id:'smallStraight', section:'lower', name:'小顺子 Small Straight' },
+    { id:'largeStraight', section:'lower', name:'大顺子 Large Straight' },
+    { id:'yahtzee',   section:'lower', name:'快艇 Yahtzee' },
+    { id:'chance',    section:'lower', name:'杂项 Chance' }
+  ];
+  const CATS = [...UPPER_CATS, ...LOWER_CATS];
+
+  // ===== state =====
+  let inputMode = 'roll';     // 'roll' | 'manual'
+  let players = [];           // names array
+  let scores = {};            // catId -> Array(n) fixed number|null
+  let currentPlayer = 0;
+  let rollsUsed = 0;
+  let dice = [null,null,null,null,null];
+  let holds = [false,false,false,false,false];
+  let activeDieIdx = 0;       // 手动输入时当前激活的骰子下标
+  let finalDice = null;       // locked for scoring phase
+  let started = false;
+  let phase = 'setup';        // setup | turn | scoring | over
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rand = () => Math.floor(Math.random()*6)+1;
+
+  function emptyScores(n){
+    return Object.fromEntries(CATS.map(c => [c.id, Array(n).fill(null)]));
+  }
+  function filledCountFor(playerIdx){
+    return CATS.filter(c => scores[c.id]?.[playerIdx] !== null && scores[c.id]?.[playerIdx] !== undefined).length;
+  }
+  function totalFilled(){
+    return players.reduce((sum,_,i)=> sum + filledCountFor(i),0);
+  }
+  function isDiceFull(d){
+    return Array.isArray(d) && d.length === 5 && d.every(v => Number.isInteger(v) && v>=1 && v<=6);
+  }
+  function uniqueValues(d){
+    return [...new Set(d.filter(x => Number.isInteger(x) && x>=1 && x<=6))].sort((a,b)=>a-b);
+  }
+  function countsByValue(d){
+    const m = new Map();
+    d.forEach(v => { if (Number.isInteger(v)) m.set(v,(m.get(v)||0)+1); });
+    return m;
+  }
+  function hasRunOfLength(vals, len){
+    const set = new Set(vals);
+    for (let start=1; start<=6-len+1; start++){
+      let ok = true;
+      for (let k=0;k<len;k++) if (!set.has(start+k)) { ok=false; break; }
+      if (ok) return true;
+    }
+    return false;
+  }
+  function calcScore(cat, d){
+    if (!isDiceFull(d)) return null;
+    const total = d.reduce((a,b)=>a+b,0);
+    const uniq = uniqueValues(d);
+    const counts = countsByValue(d);
+
+    if (cat.section === 'upper'){
+      const face = cat.face;
+      return d.filter(v => v===face).reduce((a,b)=>a+b,0);
+    }
+    switch (cat.id){
+      case 'threeKind':
+        return Math.max(...counts.values()) >= 3 ? total : 0;
+      case 'fourKind':
+        return Math.max(...counts.values()) >= 4 ? total : 0;
+      case 'fullHouse': {
+        const arr = [...counts.values()].sort((a,b)=>b-a);
+        return (arr[0] === 3 && arr[1] === 2) || arr[0] === 5 ? FULL_HOUSE_SCORE : 0;
+      }
+      case 'smallStraight':
+        return hasRunOfLength(uniq,4) ? SMALL_STRAIGHT_SCORE : 0;
+      case 'largeStraight':
+        return uniq.length === 5 && (Math.max(...uniq)-Math.min(...uniq) === 4) ? LARGE_STRAIGHT_SCORE : 0;
+      case 'yahtzee':
+        return d.every(v => v===d[0]) ? YAHTZEE_SCORE : 0;
+      case 'chance':
+        return total;
+      default: return 0;
+    }
+  }
+
+  function playerUpperSum(i){
+    const vals = UPPER_CATS.map(c => scores[c.id]?.[i] ?? null).filter(Number.isInteger);
+    return vals.length ? vals.reduce((a,b)=>a+b,0) : null;
+  }
+  function upperBonusFor(i){
+    const sum = playerUpperSum(i) ?? 0;
+    return sum >= UPPER_BONUS_THRESHOLD ? UPPER_BONUS : 0;
+  }
+  function lowerSumFixed(i){
+    const vals = LOWER_CATS.map(c => scores[c.id]?.[i] ?? null).filter(Number.isInteger);
+    return vals.length ? vals.reduce((a,b)=>a+b,0) : null;
+  }
+  function grandTotal(i){
+    return (playerUpperSum(i) ?? 0) + (lowerSumFixed(i) ?? 0) + upperBonusFor(i);
+  }
+
+  // ===== UI rendering =====
+  function renderNames(){
+    const count = parseInt($('playerCount').value,10) || 2;
+    const box = $('nameInputs');
+    const existingInputs = Array.from(box.querySelectorAll('input')).map(el => el.value);
+    const prev = existingInputs.length ? existingInputs : (players.length ? players : []);
+    let html = '';
+    for (let i=0;i<count;i++){
+      const val = prev[i] !== undefined ? prev[i] : `玩家${i+1}`;
+      html += `<label for="name-${i}">玩家 ${i+1} 名称</label><input id="name-${i}" type="text" maxlength="18" value="${esc(val)}" data-index="${i}" />`;
+    }
+    box.innerHTML = html;
+  }
+
+  function renderDice(){
+    const row = $('diceRow');
+    let html = '';
+    for (let i=0;i<5;i++){
+      const v = dice[i];
+      if (inputMode === 'roll'){
+        const held = holds[i] && phase === 'turn';
+        const cls = ['die', v===null ? 'empty' : '', held ? 'held' : ''].filter(Boolean).join(' ');
+        const disabled = !started || phase !== 'turn' || v === null;
+        html += `<button type="button" class="${cls}" data-i="${i}" title="点击保留/取消保留" ${disabled ? 'disabled' : ''}>${v === null ? '?' : v}</button>`;
+      } else {
+        const isActive = started && phase !== 'over' && i === activeDieIdx;
+        const cls = ['die', v===null ? 'empty' : '', isActive ? 'activeSlot' : ''].filter(Boolean).join(' ');
+        const disabled = !started || phase === 'over' || phase === 'setup';
+        html += `<button type="button" class="${cls}" data-i="${i}" title="点击选中，再次点击循环改点数" ${disabled ? 'disabled' : ''}>${v === null ? '?' : v}</button>`;
+      }
+    }
+    row.innerHTML = html;
+  }
+
+  function renderTable(){
+    const wrap = $('tableWrap');
+    if (!started || players.length === 0){
+      wrap.innerHTML = `<div class="note" style="padding:18px">未开始：在左侧设置玩家人数和名称后，点击“开始游戏”。</div>`;
+      return;
+    }
+
+    const previewDice = (phase === 'scoring' && finalDice) ? finalDice : null;
+    let html = `<table aria-label="Yahtzee score table"><thead><tr><th>项目 / 类别</th>${players.map((p,i)=>`<th class="${i===currentPlayer && phase!=='over' ? 'currentCol' : ''}">${esc(p)}</th>`).join('')}</tr></thead><tbody>`;
+
+    html += `<tr class="group"><td colspan="${players.length+1}">上半部分 UPPER SECTION（满 ${UPPER_BONUS_THRESHOLD} 奖 +${UPPER_BONUS}）</td></tr>`;
+    for (const cat of UPPER_CATS) html += rowHtml(cat, previewDice);
+
+    html += `<tr class="group"><td colspan="${players.length+1}">下半部分 LOWER SECTION</td></tr>`;
+    for (const cat of LOWER_CATS) html += rowHtml(cat, previewDice);
+
+    html += `<tr class="totals"><th>上半部分合计</th>${players.map((p,i)=>{ const s = playerUpperSum(i); return `<td>${s !== null ? s : '—'}</td>`; }).join('')}</tr>`;
+    html += `<tr class="totals"><th>上半部分奖励（≥${UPPER_BONUS_THRESHOLD}）</th>${players.map((p,i)=>`<td>${upperBonusFor(i) ? '+'+upperBonusFor(i) : '0'}</td>`).join('')}</tr>`;
+    html += `<tr class="totals"><th>下半部分合计</th>${players.map((p,i)=>{ const s = lowerSumFixed(i); return `<td>${s !== null ? s : '—'}</td>`; }).join('')}</tr>`;
+    html += `<tr class="totals"><th>总分 Grand Total</th>${players.map((p,i)=>`<td style="font-size:17px">${grandTotal(i)}</td>`).join('')}</tr>`;
+    html += `</tbody></table>`;
+    wrap.innerHTML = html;
+
+    function rowHtml(cat, previewDice){
+      const cells = players.map((p,i)=>{
+        const fixed = scores[cat.id]?.[i] ?? null;
+        if (Number.isInteger(fixed)) return `<td class="cell fixedCell" title="${esc(p)} · ${esc(cat.name)} 已固定">${fixed}</td>`;
+        const isCurrent = i === currentPlayer && phase === 'scoring' && previewDice;
+        if (isCurrent){
+          const val = calcScore(cat, previewDice);
+          return `<td class="cell previewCell" data-cat="${cat.id}" title="点击固定：${esc(p)} · ${esc(cat.name)} = ${val}">${val}</td>`;
+        }
+        return `<td class="cell">—</td>`;
+      }).join('');
+      return `<tr data-cat="${cat.id}"><th>${esc(cat.name)}</th>${cells}</tr>`;
+    }
+  }
+
+  function renderStatus(){
+    // 模式切换栏文案
+    if (inputMode === 'roll'){
+      $('modeBadge').textContent = '当前模式：🎲 网页随机掷骰';
+      $('modeToggleBtn').textContent = '✋ 切换为手动输入骰子';
+      $('rollControls').style.display = 'flex';
+      $('manualControls').style.display = 'none';
+    } else {
+      $('modeBadge').textContent = '当前模式：✋ 手动输入真实骰子';
+      $('modeToggleBtn').textContent = '🎲 切换为网页随机掷骰';
+      $('rollControls').style.display = 'none';
+      $('manualControls').style.display = 'flex';
+    }
+
+    const pill = $('turnPill');
+    if (!started || phase === 'setup'){
+      pill.textContent = '未开始';
+      pill.className = 'pill current';
+      $('setupHint').style.display = 'block';
+      $('gamePanel').style.opacity = .55;
+      $('startBtn').textContent = '开始游戏';
+      $('phaseHint').textContent = '';
+      $('rollText').textContent = inputMode === 'roll' ? `还剩 ${MAX_ROLLS} / ${MAX_ROLLS} 次投掷` : '等待开始后输入 5 颗骰子';
+      $('fillText').textContent = '已填：0 / 13';
+      $('rollBtn').disabled = true;
+      $('finalizeBtn').disabled = true;
+      document.querySelectorAll('#manualControls button').forEach(b => b.disabled = true);
+      return;
+    }
+
+    $('setupHint').style.display = 'none';
+    $('gamePanel').style.opacity = 1;
+    $('startBtn').textContent = '应用玩家配置（重置）';
+
+    if (phase === 'over'){
+      pill.textContent = '游戏结束';
+      pill.className = 'pill';
+      $('rollText').textContent = '全部回合已完成';
+      $('fillText').textContent = `总计已填：${totalFilled()} / ${players.length * CATS.length}`;
+      $('rollBtn').disabled = true;
+      $('finalizeBtn').disabled = true;
+      document.querySelectorAll('#manualControls button').forEach(b => b.disabled = true);
+
+      const totals = players.map((p,i)=>[p, grandTotal(i)]);
+      const max = Math.max(...totals.map(t => t[1]));
+      const winners = totals.filter(t => t[1] === max).map(t => `${esc(t[0])}（${t[1]}分）`).join('、');
+      $('gameOverBox').style.display = 'block';
+      $('gameOverBox').innerHTML = `<strong>🎉 游戏结束！</strong>获胜者：<strong>${winners}</strong>。点击左侧“重新开始”可再玩一局。`;
+      $('phaseHint').textContent = '所有玩家均已完成 13 项计分。';
+      return;
+    }
+
+    $('gameOverBox').style.display = 'none';
+    $('fillText').textContent = `总进度：${totalFilled()} / ${players.length * CATS.length}（本位 ${filledCountFor(currentPlayer)}/13）`;
+
+    if (inputMode === 'roll'){
+      pill.textContent = `${players[currentPlayer]} · ${phase === 'turn' ? (rollsUsed ? '投掷中' : '等待投掷') : '选择分数'}`;
+      pill.className = 'pill current';
+      $('rollText').textContent = phase === 'scoring'
+        ? `本回合已用 ${rollsUsed} / ${MAX_ROLLS} 次 · 骰面已锁定`
+        : `还剩 ${MAX_ROLLS - rollsUsed} / ${MAX_ROLLS} 次投掷`;
+
+      const rollBtn = $('rollBtn'), finalizeBtn = $('finalizeBtn');
+      rollBtn.disabled = phase !== 'turn' || rollsUsed >= MAX_ROLLS;
+      rollBtn.textContent = rollsUsed === 0 ? '掷骰子（第1次）' : `再投一次（剩 ${MAX_ROLLS-rollsUsed} 次）`;
+      finalizeBtn.disabled = phase !== 'turn' || rollsUsed === 0;
+      finalizeBtn.textContent = rollsUsed > 0 ? '确认最终骰子（进入分数选择）' : '先投一次再确认';
+
+      $('phaseHint').innerHTML = phase === 'turn'
+        ? `当前：<strong>${esc(players[currentPlayer])}</strong>。投出后点击骰子可保留；点击“确认最终骰子”显示淡色预览分数。`
+        : `当前：<strong>${esc(players[currentPlayer])}</strong>。请在下方计分表高亮的淡色预览中点击一项固定得分。`;
+    } else {
+      const enteredCount = dice.filter(v => Number.isInteger(v)).length;
+      pill.textContent = `${players[currentPlayer]} · ${enteredCount === 5 ? '待选分' : '输入骰子'}`;
+      pill.className = 'pill current';
+      $('rollText').textContent = enteredCount === 5
+        ? '已录满 5 颗骰子（随时可点上方修改）'
+        : `已录入 ${enteredCount} / 5 颗骰子`;
+
+      document.querySelectorAll('#manualControls button').forEach(b => b.disabled = false);
+
+      $('phaseHint').innerHTML = enteredCount === 5
+        ? `当前：<strong>${esc(players[currentPlayer])}</strong>。下方计分表已显示淡色预览，点击任意预览格即可固定并换下一位玩家。`
+        : `当前：<strong>${esc(players[currentPlayer])}</strong>。点击下方数字（或直接按键盘 1–6）输入第 ${activeDieIdx + 1} 颗真实骰子点数。`;
+    }
+  }
+
+  function render(){
+    renderDice();
+    renderTable();
+    renderStatus();
+  }
+
+  // ===== game actions =====
+  function startOrApplyPlayers(askConfirm=true){
+    const n = parseInt($('playerCount').value,10) || 2;
+    const names = [];
+    for (let i=0;i<n;i++){
+      const el = document.getElementById(`name-${i}`);
+      const v = (el?.value || '').trim();
+      names.push(v || `玩家${i+1}`);
+    }
+    if (started && askConfirm && totalFilled() > 0 && !confirm('应用新配置会清空当前计分表并重新开始，确定吗？')) return;
+
+    players = names;
+    scores = emptyScores(n);
+    currentPlayer = 0;
+    rollsUsed = 0;
+    dice = [null,null,null,null,null];
+    holds = [false,false,false,false,false];
+    activeDieIdx = 0;
+    finalDice = null;
+    started = true;
+    phase = 'turn';
+    render();
+  }
+
+  function restartGame(){
+    if (!started) return;
+    if (totalFilled() > 0 && !confirm('重新开始会清除所有玩家的分数，并回到第1位玩家。确定吗？')) return;
+    scores = emptyScores(players.length);
+    currentPlayer = 0;
+    rollsUsed = 0;
+    dice = [null,null,null,null,null];
+    holds = [false,false,false,false,false];
+    activeDieIdx = 0;
+    finalDice = null;
+    phase = 'turn';
+    started = true;
+    render();
+  }
+
+  function toggleMode(){
+    inputMode = inputMode === 'roll' ? 'manual' : 'roll';
+    if (started && phase !== 'over'){
+      rollsUsed = 0;
+      dice = [null,null,null,null,null];
+      holds = [false,false,false,false,false];
+      activeDieIdx = 0;
+      finalDice = null;
+      phase = 'turn';
+    }
+    render();
+  }
+
+  function doRoll(){
+    if (!started || inputMode !== 'roll' || phase !== 'turn' || rollsUsed >= MAX_ROLLS) return;
+    dice = dice.map((v,i) => (Number.isInteger(v) && holds[i]) ? v : rand());
+    rollsUsed++;
+    render();
+  }
+
+  function finalizeTurn(){
+    if (!started || inputMode !== 'roll' || phase !== 'turn' || rollsUsed === 0) return;
+    finalDice = [...dice];
+    holds = [false,false,false,false,false];
+    phase = 'scoring';
+    render();
+  }
+
+  function setManualDie(val){
+    if (!started || inputMode !== 'manual' || phase === 'over' || phase === 'setup') return;
+    dice[activeDieIdx] = val;
+
+    const nextEmpty = dice.findIndex((v, idx) => idx > activeDieIdx && v === null);
+    if (nextEmpty !== -1) {
+      activeDieIdx = nextEmpty;
+    } else {
+      const anyEmpty = dice.findIndex(v => v === null);
+      activeDieIdx = anyEmpty !== -1 ? anyEmpty : (activeDieIdx + 1) % 5;
+    }
+
+    if (isDiceFull(dice)){
+      finalDice = [...dice];
+      phase = 'scoring';
+    } else {
+      finalDice = null;
+      phase = 'turn';
+    }
+    render();
+  }
+
+  function clearManualDice(){
+    if (!started || inputMode !== 'manual' || phase === 'over') return;
+    dice = [null,null,null,null,null];
+    activeDieIdx = 0;
+    finalDice = null;
+    phase = 'turn';
+    render();
+  }
+
+  function fixScore(catId){
+    if (!started || phase !== 'scoring' || !finalDice) return;
+    const cat = CATS.find(c => c.id === catId);
+    if (!cat) return;
+    if (scores[cat.id][currentPlayer] !== null && scores[cat.id][currentPlayer] !== undefined) return;
+    const value = calcScore(cat, finalDice);
+    scores[cat.id][currentPlayer] = Number.isInteger(value) ? value : 0;
+
+    rollsUsed = 0;
+    dice = [null,null,null,null,null];
+    holds = [false,false,false,false,false];
+    activeDieIdx = 0;
+    finalDice = null;
+    phase = 'turn';
+
+    const n = players.length;
+    let found = false;
+    for (let step=1; step<=n; step++){
+      const idx = (currentPlayer + step) % n;
+      if (filledCountFor(idx) < CATS.length){ currentPlayer = idx; found = true; break; }
+    }
+    if (!found) phase = 'over';
+
+    render();
+  }
+
+  // ===== events =====
+  $('playerCount').addEventListener('change', renderNames);
+  $('startBtn').addEventListener('click', () => startOrApplyPlayers(true));
+  $('restartBtn').addEventListener('click', restartGame);
+  $('modeToggleBtn').addEventListener('click', toggleMode);
+  $('rollBtn').addEventListener('click', doRoll);
+  $('finalizeBtn').addEventListener('click', finalizeTurn);
+  $('clearManualBtn').addEventListener('click', clearManualDice);
+
+  $('manualControls').addEventListener('click', e => {
+    const btn = e.target.closest('.numKey');
+    if (!btn) return;
+    setManualDie(Number(btn.dataset.val));
+  });
+
+  $('diceRow').addEventListener('click', e => {
+    const die = e.target.closest('.die');
+    if (!die || !started || phase === 'over') return;
+    const i = Number(die.dataset.i);
+
+    if (inputMode === 'roll'){
+      if (phase !== 'turn' || dice[i] === null) return;
+      holds[i] = !holds[i];
+      render();
+    } else {
+      if (activeDieIdx === i){
+        dice[i] = dice[i] === null ? 1 : (dice[i] % 6) + 1;
+        if (isDiceFull(dice)){
+          finalDice = [...dice];
+          phase = 'scoring';
+        }
+      } else {
+        activeDieIdx = i;
+      }
+      render();
+    }
+  });
+
+  $('tableWrap').addEventListener('click', e => {
+    const cell = e.target.closest('td.previewCell');
+    if (!cell) return;
+    fixScore(cell.dataset.cat);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (inputMode !== 'manual' || !started || phase === 'over' || phase === 'setup') return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.key >= '1' && e.key <= '6') {
+      setManualDie(Number(e.key));
+    } else if (e.key === 'Backspace' || e.key === 'Delete') {
+      dice[activeDieIdx] = null;
+      finalDice = null;
+      phase = 'turn';
+      render();
+    }
+  });
+
+  renderNames();
+  players = Array.from({length: parseInt($('playerCount').value,10) || 2}, (_,i)=>`玩家${i+1}`);
+  scores = emptyScores(players.length);
+  render();
+})();
+</script>
+</body>
+</html>
