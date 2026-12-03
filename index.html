@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>快艇骰子 Yahtzee 计分表</title>
 <style>
-  :root{ --bg:#f4f6fb; --card:#fff; --ink:#172033; --muted:#68758c; --line:#e3e8f2; --accent:#2563eb; --accent2:#0f766e; --preview:#b9c1cf; --fixed:#10213a; --held:#f59e0b; }
+  :root{ --bg:#f4f6fb; --card:#fff; --ink:#172033; --muted:#68758c; --line:#e3e8f2; --accent:#2563eb; --accent2:#0f766e; --preview:#9ea9bc; --fixed:#10213a; --held:#f59e0b; }
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"PingFang SC","Microsoft YaHei",Arial,sans-serif;background:linear-gradient(180deg,#eef3fb,#f8fafc);color:var(--ink)}
   header{background:rgba(255,255,255,.92);border-bottom:1px solid var(--line)}
@@ -57,18 +57,23 @@
   /* 计分表 */
   .tableWrap{overflow-x:auto;overflow-y:visible;border:1px solid var(--line);border-radius:14px}
   table{width:100%;border-collapse:separate;border-spacing:0;background:#fff}
-  th,td{padding:9px 7px;text-align:center;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
-  thead th{background:#f8fafc;color:var(--muted);letter-spacing:.4px;font-size:12px;border-bottom:1px solid var(--line)}
+  th,td{padding:8px 7px;text-align:center;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+  thead th{background:#f8fafc;color:var(--muted);letter-spacing:.4px;font-size:12px;border-bottom:1px solid var(--line);padding:10px 7px}
   thead th.currentCol{background:#eff6ff;color:#1d4ed8;font-weight:700;box-shadow:inset 0 -2px 0 var(--accent)}
-  th:first-child,td:first-child{position:sticky;left:0;background:#fff;z-index:2;text-align:left;min-width:155px;font-weight:700;border-right:1px solid var(--line)}
-  thead th:first-child{z-index:3;background:#f8fafc}
+  th:first-child,td:first-child{position:sticky;left:0;background:#fff;z-index:2;text-align:left;min-width:170px;border-right:1px solid var(--line)}
+  thead th:first-child{z-index:3;background:#f8fafc;font-weight:700}
+  tbody th:first-child{padding:7px 10px;white-space:normal}
+  .catName{font-weight:700;font-size:13.5px;line-height:1.35;color:var(--ink)}
+  .catRule{font-weight:400;font-size:11px;line-height:1.35;color:var(--muted);margin-top:2px}
+
   td.cell{cursor:default;transition:.12s background,.12s color;min-width:66px}
   tr:last-child td,tr:last-child th{border-bottom:none}
-  .previewCell{color:var(--preview)!important;font-style:italic;background:#fbfcff;cursor:pointer;text-decoration:underline dotted #c6cdd9;text-underline-offset:4px}
+  .previewCell{color:var(--preview)!important;font-style:normal;text-decoration:none;font-weight:500;background:#fbfcff;cursor:pointer}
   .previewCell:hover{background:#eff6ff;color:var(--accent)!important;font-weight:700}
   .fixedCell{color:var(--fixed);font-weight:800}
   tr.group td,tr.group th{background:#eef2ff;color:#334155;text-align:left;font-size:12px;letter-spacing:1px;border-bottom:1px solid #dbe3f6}
   .totals td,.totals th{background:#fffbf0;font-weight:900;color:#78350f}
+  .totals .catName{color:#78350f}
   .gameOver{margin-top:12px;padding:11px;border-radius:12px;background:#ecfeff;border:1px solid #a5f3fc;color:#155e75;line-height:1.55}
   .note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
 </style>
@@ -77,14 +82,12 @@
 <header>
   <div class="wrap">
     <h1>🎲 快艇骰子 · Yahtzee 计分表</h1>
-    <div class="subtitle">支持网页随机掷骰或手动输入真实骰子 → 自动预览各格淡色分数 → 点击当前玩家栏淡色格固定得分，n 位玩家轮流进行。</div>
+    <div class="subtitle">支持网页随机掷骰或手动输入真实骰子 → 出现骰子后实时预览各格淡色分数 → 点击当前玩家栏淡色格固定得分，n 位玩家轮流进行。</div>
     <details class="rules">
-      <summary>点击展开计分规则说明</summary>
+      <summary>点击展开操作说明</summary>
       <ol>
-        <li><strong>网页随机模式</strong>：每回合最多掷 3 次；点击骰子可标记“保留”，确认最终骰子后选格计分。</li>
+        <li><strong>网页随机模式</strong>：每回合最多掷 3 次；每次投出后下方都会实时预览淡色分数，你可以点击骰子保留并继续重投，也可以直接点击某个淡色分数结束本回合。</li>
         <li><strong>手动输入模式</strong>：适合使用实体骰子的玩家。直接点选下方 1–6 数字或点击骰子调整好 5 颗点数，表格自动亮出淡色预览，点击即可记录并换下一位。</li>
-        <li><strong>上半部分</strong>：1–6 点得分 = 该点数之和；上半区基础总分 ≥ 63 分额外奖励 +35 分。</li>
-        <li><strong>下半部分</strong>：三条/四条计全部 5 颗之和；满屋(3+2) 25分；小顺(4连) 30分；大顺(5连) 40分；快艇(5同) 50分；杂项(Chance)计全部之和。</li>
       </ol>
     </details>
   </div>
@@ -133,7 +136,7 @@
       <!-- 网页随机模式按钮 -->
       <div class="controls" id="rollControls" style="margin:8px 0 4px;justify-content:center">
         <button id="rollBtn" class="primary">掷骰子</button>
-        <button id="finalizeBtn">确认最终骰子（进入分数选择）</button>
+        <button id="finalizeBtn">锁定当前骰子（不再重投）</button>
       </div>
 
       <!-- 手动输入模式键盘 -->
@@ -151,7 +154,7 @@
       <div id="gameOverBox" class="gameOver" style="display:none"></div>
     </div>
 
-    <h2 style="margin-top:18px">计分表 <span style="font-size:12px;color:var(--muted);font-weight:500">淡色 = 待固定预览</span></h2>
+    <h2 style="margin-top:18px">计分表 <span style="font-size:12px;color:var(--muted);font-weight:500">淡色 = 可点击固定得分</span></h2>
     <div class="tableWrap" id="tableWrap"></div>
   </section>
 </main>
@@ -169,15 +172,22 @@
   const LARGE_STRAIGHT_SCORE = 40;
   const YAHTZEE_SCORE = 50;
 
-  const UPPER_CATS = [1,2,3,4,5,6].map(n => ({ id:`u${n}`, section:'upper', name:`${n}点`, face:n }));
+  const UPPER_CATS = [1,2,3,4,5,6].map(n => ({
+    id: `u${n}`,
+    section: 'upper',
+    name: `${n}点`,
+    desc: `所有 ${n} 点骰子之和`,
+    face: n
+  }));
+
   const LOWER_CATS = [
-    { id:'threeKind', section:'lower', name:'三条 Three of a Kind' },
-    { id:'fourKind',  section:'lower', name:'四条 Four of a Kind' },
-    { id:'fullHouse', section:'lower', name:'满屋 Full House' },
-    { id:'smallStraight', section:'lower', name:'小顺子 Small Straight' },
-    { id:'largeStraight', section:'lower', name:'大顺子 Large Straight' },
-    { id:'yahtzee',   section:'lower', name:'快艇 Yahtzee' },
-    { id:'chance',    section:'lower', name:'杂项 Chance' }
+    { id:'threeKind',     section:'lower', name:'三条 Three of a Kind',   desc:'至少3颗相同 · 计5颗总和' },
+    { id:'fourKind',      section:'lower', name:'四条 Four of a Kind',    desc:'至少4颗相同 · 计5颗总和' },
+    { id:'fullHouse',     section:'lower', name:'葫芦 Full House',        desc:`3同+2同（或5同）· 固定 ${FULL_HOUSE_SCORE} 分` },
+    { id:'smallStraight', section:'lower', name:'小顺子 Small Straight',  desc:`4颗连续点数 · 固定 ${SMALL_STRAIGHT_SCORE} 分` },
+    { id:'largeStraight', section:'lower', name:'大顺子 Large Straight',  desc:`5颗连续点数 · 固定 ${LARGE_STRAIGHT_SCORE} 分` },
+    { id:'yahtzee',       section:'lower', name:'快艇 Yahtzee',           desc:`5颗点数全同 · 固定 ${YAHTZEE_SCORE} 分` },
+    { id:'chance',        section:'lower', name:'杂项 Chance',            desc:'任意组合 · 计5颗总和' }
   ];
   const CATS = [...UPPER_CATS, ...LOWER_CATS];
 
@@ -189,8 +199,8 @@
   let rollsUsed = 0;
   let dice = [null,null,null,null,null];
   let holds = [false,false,false,false,false];
-  let activeDieIdx = 0;       // 手动输入时当前激活的骰子下标
-  let finalDice = null;       // locked for scoring phase
+  let activeDieIdx = 0;
+  let finalDice = null;
   let started = false;
   let phase = 'setup';        // setup | turn | scoring | over
 
@@ -315,7 +325,10 @@
       return;
     }
 
-    const previewDice = (phase === 'scoring' && finalDice) ? finalDice : null;
+    const previewDice = (phase !== 'over' && phase !== 'setup')
+      ? (finalDice || (isDiceFull(dice) ? dice : null))
+      : null;
+
     let html = `<table aria-label="Yahtzee score table"><thead><tr><th>项目 / 类别</th>${players.map((p,i)=>`<th class="${i===currentPlayer && phase!=='over' ? 'currentCol' : ''}">${esc(p)}</th>`).join('')}</tr></thead><tbody>`;
 
     html += `<tr class="group"><td colspan="${players.length+1}">上半部分 UPPER SECTION（满 ${UPPER_BONUS_THRESHOLD} 奖 +${UPPER_BONUS}）</td></tr>`;
@@ -324,10 +337,10 @@
     html += `<tr class="group"><td colspan="${players.length+1}">下半部分 LOWER SECTION</td></tr>`;
     for (const cat of LOWER_CATS) html += rowHtml(cat, previewDice);
 
-    html += `<tr class="totals"><th>上半部分合计</th>${players.map((p,i)=>{ const s = playerUpperSum(i); return `<td>${s !== null ? s : '—'}</td>`; }).join('')}</tr>`;
-    html += `<tr class="totals"><th>上半部分奖励（≥${UPPER_BONUS_THRESHOLD}）</th>${players.map((p,i)=>`<td>${upperBonusFor(i) ? '+'+upperBonusFor(i) : '0'}</td>`).join('')}</tr>`;
-    html += `<tr class="totals"><th>下半部分合计</th>${players.map((p,i)=>{ const s = lowerSumFixed(i); return `<td>${s !== null ? s : '—'}</td>`; }).join('')}</tr>`;
-    html += `<tr class="totals"><th>总分 Grand Total</th>${players.map((p,i)=>`<td style="font-size:17px">${grandTotal(i)}</td>`).join('')}</tr>`;
+    html += `<tr class="totals"><th><div class="catName">上半部分合计</div><div class="catRule">1–6 点分数累加</div></th>${players.map((p,i)=>{ const s = playerUpperSum(i); return `<td>${s !== null ? s : '—'}</td>`; }).join('')}</tr>`;
+    html += `<tr class="totals"><th><div class="catName">上半部分奖励</div><div class="catRule">上半合计 ≥ ${UPPER_BONUS_THRESHOLD} 分自动 +${UPPER_BONUS}</div></th>${players.map((p,i)=>`<td>${upperBonusFor(i) ? '+'+upperBonusFor(i) : '0'}</td>`).join('')}</tr>`;
+    html += `<tr class="totals"><th><div class="catName">下半部分合计</div><div class="catRule">三条至杂项分数累加</div></th>${players.map((p,i)=>{ const s = lowerSumFixed(i); return `<td>${s !== null ? s : '—'}</td>`; }).join('')}</tr>`;
+    html += `<tr class="totals"><th><div class="catName">总分 Grand Total</div></th>${players.map((p,i)=>`<td style="font-size:17px">${grandTotal(i)}</td>`).join('')}</tr>`;
     html += `</tbody></table>`;
     wrap.innerHTML = html;
 
@@ -335,19 +348,18 @@
       const cells = players.map((p,i)=>{
         const fixed = scores[cat.id]?.[i] ?? null;
         if (Number.isInteger(fixed)) return `<td class="cell fixedCell" title="${esc(p)} · ${esc(cat.name)} 已固定">${fixed}</td>`;
-        const isCurrent = i === currentPlayer && phase === 'scoring' && previewDice;
+        const isCurrent = i === currentPlayer && previewDice;
         if (isCurrent){
           const val = calcScore(cat, previewDice);
           return `<td class="cell previewCell" data-cat="${cat.id}" title="点击固定：${esc(p)} · ${esc(cat.name)} = ${val}">${val}</td>`;
         }
         return `<td class="cell">—</td>`;
       }).join('');
-      return `<tr data-cat="${cat.id}"><th>${esc(cat.name)}</th>${cells}</tr>`;
+      return `<tr data-cat="${cat.id}"><th><div class="catName">${esc(cat.name)}</div><div class="catRule">${esc(cat.desc)}</div></th>${cells}</tr>`;
     }
   }
 
   function renderStatus(){
-    // 模式切换栏文案
     if (inputMode === 'roll'){
       $('modeBadge').textContent = '当前模式：🎲 网页随机掷骰';
       $('modeToggleBtn').textContent = '✋ 切换为手动输入骰子';
@@ -402,7 +414,7 @@
     $('fillText').textContent = `总进度：${totalFilled()} / ${players.length * CATS.length}（本位 ${filledCountFor(currentPlayer)}/13）`;
 
     if (inputMode === 'roll'){
-      pill.textContent = `${players[currentPlayer]} · ${phase === 'turn' ? (rollsUsed ? '投掷中' : '等待投掷') : '选择分数'}`;
+      pill.textContent = `${players[currentPlayer]} · ${phase === 'turn' ? (rollsUsed ? '投掷中 / 可选分' : '等待投掷') : '选择分数'}`;
       pill.className = 'pill current';
       $('rollText').textContent = phase === 'scoring'
         ? `本回合已用 ${rollsUsed} / ${MAX_ROLLS} 次 · 骰面已锁定`
@@ -412,11 +424,17 @@
       rollBtn.disabled = phase !== 'turn' || rollsUsed >= MAX_ROLLS;
       rollBtn.textContent = rollsUsed === 0 ? '掷骰子（第1次）' : `再投一次（剩 ${MAX_ROLLS-rollsUsed} 次）`;
       finalizeBtn.disabled = phase !== 'turn' || rollsUsed === 0;
-      finalizeBtn.textContent = rollsUsed > 0 ? '确认最终骰子（进入分数选择）' : '先投一次再确认';
+      finalizeBtn.textContent = phase === 'scoring'
+        ? '骰面已锁定'
+        : (rollsUsed > 0 ? '锁定当前骰子（不再重投）' : '先投一次再锁定');
 
-      $('phaseHint').innerHTML = phase === 'turn'
-        ? `当前：<strong>${esc(players[currentPlayer])}</strong>。投出后点击骰子可保留；点击“确认最终骰子”显示淡色预览分数。`
-        : `当前：<strong>${esc(players[currentPlayer])}</strong>。请在下方计分表高亮的淡色预览中点击一项固定得分。`;
+      if (rollsUsed === 0){
+        $('phaseHint').innerHTML = `当前：<strong>${esc(players[currentPlayer])}</strong>。请点击“掷骰子”开始本回合。`;
+      } else if (phase === 'turn'){
+        $('phaseHint').innerHTML = `当前：<strong>${esc(players[currentPlayer])}</strong>。下方已实时预览淡色分数：可直接点击固定得分，或点击骰子保留后继续重投。`;
+      } else {
+        $('phaseHint').innerHTML = `当前：<strong>${esc(players[currentPlayer])}</strong>。骰子已锁定，请在下方计分表高亮的淡色预览中点击一项固定得分。`;
+      }
     } else {
       const enteredCount = dice.filter(v => Number.isInteger(v)).length;
       pill.textContent = `${players[currentPlayer]} · ${enteredCount === 5 ? '待选分' : '输入骰子'}`;
@@ -495,6 +513,11 @@
     if (!started || inputMode !== 'roll' || phase !== 'turn' || rollsUsed >= MAX_ROLLS) return;
     dice = dice.map((v,i) => (Number.isInteger(v) && holds[i]) ? v : rand());
     rollsUsed++;
+    if (rollsUsed >= MAX_ROLLS){
+      finalDice = [...dice];
+      holds = [false,false,false,false,false];
+      phase = 'scoring';
+    }
     render();
   }
 
@@ -538,11 +561,12 @@
   }
 
   function fixScore(catId){
-    if (!started || phase !== 'scoring' || !finalDice) return;
+    const activeDice = finalDice || (isDiceFull(dice) ? dice : null);
+    if (!started || phase === 'over' || phase === 'setup' || !activeDice) return;
     const cat = CATS.find(c => c.id === catId);
     if (!cat) return;
     if (scores[cat.id][currentPlayer] !== null && scores[cat.id][currentPlayer] !== undefined) return;
-    const value = calcScore(cat, finalDice);
+    const value = calcScore(cat, activeDice);
     scores[cat.id][currentPlayer] = Number.isInteger(value) ? value : 0;
 
     rollsUsed = 0;
