@@ -181,13 +181,13 @@
   }));
 
   const LOWER_CATS = [
+    { id:'chance',        section:'lower', name:'杂项 Chance',            desc:'任意组合 · 计5颗总和' },
     { id:'threeKind',     section:'lower', name:'三条 Three of a Kind',   desc:'至少3颗相同 · 计5颗总和' },
     { id:'fourKind',      section:'lower', name:'四条 Four of a Kind',    desc:'至少4颗相同 · 计5颗总和' },
     { id:'fullHouse',     section:'lower', name:'葫芦 Full House',        desc:`3同+2同（或5同）· 固定 ${FULL_HOUSE_SCORE} 分` },
     { id:'smallStraight', section:'lower', name:'小顺子 Small Straight',  desc:`4颗连续点数 · 固定 ${SMALL_STRAIGHT_SCORE} 分` },
     { id:'largeStraight', section:'lower', name:'大顺子 Large Straight',  desc:`5颗连续点数 · 固定 ${LARGE_STRAIGHT_SCORE} 分` },
-    { id:'yahtzee',       section:'lower', name:'快艇 Yahtzee',           desc:`5颗点数全同 · 固定 ${YAHTZEE_SCORE} 分` },
-    { id:'chance',        section:'lower', name:'杂项 Chance',            desc:'任意组合 · 计5颗总和' }
+    { id:'yahtzee',       section:'lower', name:'快艇 Yahtzee',           desc:`5颗点数全同 · 固定 ${YAHTZEE_SCORE} 分` }
   ];
   const CATS = [...UPPER_CATS, ...LOWER_CATS];
 
